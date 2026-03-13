@@ -172,7 +172,8 @@ body{background:var(--bg);color:var(--text);font-family:var(--font-body);font-we
     display:none;
 }
 .btn-next.show{display:block}
-.btn-next:hover{opacity:0.88;transform:translateY(-1px)}
+.btn-next:hover{opacity:0.88;transform:translateY(-1px);animation:btn-pulse 1.2s ease-in-out infinite}
+
 
 /* ── RESULTS SCREEN ── */
 .results{
@@ -197,7 +198,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--font-body);font-we
     font-size:0.85rem;letter-spacing:0.06em;text-transform:uppercase;
     cursor:pointer;transition:background 0.2s,color 0.2s;
 }
-.btn-restart:hover{background:var(--accent);color:var(--bg)}
+.btn-restart:hover{background:var(--accent);color:var(--bg);animation:btn-pulse 1.2s ease-in-out infinite}
 .btn-back-results{
     padding:0.75rem 1.75rem;border-radius:6px;
     background:var(--bg-card-2);border:1px solid var(--border);
@@ -238,7 +239,12 @@ body{background:var(--bg);color:var(--text);font-family:var(--font-body);font-we
     font-size:0.85rem;letter-spacing:0.06em;text-transform:uppercase;
     cursor:pointer;transition:background 0.2s,color 0.2s,box-shadow 0.2s;
 }
-.btn-check:hover{background:var(--accent);color:var(--bg);box-shadow:0 0 20px var(--accent-glow)}
+.btn-check:hover{background:var(--accent);color:var(--bg);box-shadow:0 0 20px var(--accent-glow);animation:btn-pulse 1.2s ease-in-out infinite}
+
+@keyframes btn-pulse{
+    0%,100%{box-shadow:0 0 16px var(--accent-glow)}
+    50%{box-shadow:0 0 40px var(--accent-glow),0 0 64px var(--accent-glow)}
+}
 
 /* ── CALC GAME INPUTS ── */
 .calc-choices{display:grid;grid-template-columns:1fr 1fr;gap:0.65rem}
