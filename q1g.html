@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Q1 Game — Reaction Classifier · ICLP</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="games.css"/>
+</head>
+<body data-q="1">
+<canvas id="bg-canvas"></canvas>
+
+<nav id="gnav">
+    <div class="gnav-inner">
+        <a href="quarter1.html" class="gnav-back">
+            <svg viewBox="0 0 16 16"><polyline points="10,3 5,8 10,13"/></svg>
+            Q1 Notes
+        </a>
+        <span class="gnav-sep">/</span>
+        <span class="gnav-badge">Q1</span>
+        <span class="gnav-name">Reaction Classifier</span>
+    </div>
+</nav>
+
+<div id="game-root">
+<div class="game-wrap">
+
+    <div class="game-header">
+        <p class="eyebrow">Quarter 1 · Mini-Game</p>
+        <h1>Reaction Classifier</h1>
+        <p>Read the equation and select the correct reaction type.</p>
+    </div>
+
+    <!-- HUD -->
+    <div class="hud">
+        <div class="hud-stat">
+            <span class="hud-val" id="score-val">0</span>
+            <span class="hud-label">Score</span>
+        </div>
+        <div class="progress-bar-wrap">
+            <div class="progress-bar-track">
+                <div class="progress-bar-fill" id="prog-bar" style="width:0%"></div>
+            </div>
+        </div>
+        <div class="hud-stat">
+            <span class="hud-val" id="q-count">1<span style="font-size:1rem;color:var(--text-muted)">/10</span></span>
+            <span class="hud-label">Question</span>
+        </div>
+    </div>
+
+    <!-- QUESTION CARD -->
+    <div class="q-card-game" id="game-card">
+        <p class="qnum" id="qnum-label">Question 1 of 10</p>
+        <div class="equation" id="eq-display"></div>
+        <p class="question-text">What type of chemical reaction is this?</p>
+        <div class="choices" id="choices-wrap"></div>
+        <div class="feedback" id="feedback"></div>
+        <button class="btn-next" id="btn-next">Next Question →</button>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="results" id="results">
+        <div class="results-score" id="final-score"></div>
+        <p class="results-label">out of 10 correct</p>
+        <p class="results-msg" id="results-msg"></p>
+        <div class="results-actions">
+            <button class="btn-restart" id="btn-restart">Play Again</button>
+            <a href="quarter1.html" class="btn-back-results">Back to Notes</a>
+        </div>
+    </div>
+
+</div>
+</div>
+
+<script>
+/* ── CANVAS BACKGROUND ── */
+(function(){
+    const c=document.getElementById('bg-canvas');if(!c)return;
+    const x=c.getContext('2d');let W,H,pts;
+    class P{constructor(){this.reset(true)}reset(i=false){this.x=Math.random()*W;this.y=i?Math.random()*H:H+10;this.r=Math.random()*1.2+0.3;this.vx=(Math.random()-.5)*.25;this.vy=-(Math.random()*.3+.08);this.a=Math.random()*.5+.15;this.col=Math.random()>.5}
+    update(){this.x+=this.vx;this.y+=this.vy;if(this.y<-10)this.reset()}
+    draw(){x.beginPath();x.arc(this.x,this.y,this.r,0,Math.PI*2);x.fillStyle=this.col?'rgba(0,212,255,1)':'#fff';x.globalAlpha=this.a;x.fill();x.globalAlpha=1}}
+    function resize(){W=c.width=window.innerWidth;H=c.height=window.innerHeight}
+    function init(){resize();pts=Array.from({length:Math.floor(W*H/10000)},()=>new P())}
+    function loop(){x.clearRect(0,0,W,H);pts.forEach(p=>{p.update();p.draw()});requestAnimationFrame(loop)}
+    window.addEventListener('resize',init);init();loop();
+})();
+
+/* ── GAME DATA ── */
+const QUESTIONS = [
+    {eq:'2H₂ + O₂ → 2H₂O', answer:'Synthesis', hint:'Two reactants combine into one product.'},
+    {eq:'2H₂O → 2H₂ + O₂', answer:'Decomposition', hint:'One compound splits into simpler substances.'},
+    {eq:'Zn + 2HCl → ZnCl₂ + H₂', answer:'Single Replacement', hint:'Zinc displaces hydrogen from the acid.'},
+    {eq:'AgNO₃ + NaCl → AgCl + NaNO₃', answer:'Double Replacement', hint:'Two compounds exchange their ions.'},
+    {eq:'CH₄ + 2O₂ → CO₂ + 2H₂O', answer:'Combustion', hint:'A hydrocarbon reacts with O₂, producing CO₂ and H₂O.'},
+    {eq:'4Al + 3O₂ → 2Al₂O₃', answer:'Synthesis', hint:'Two elements combining into a single compound.'},
+    {eq:'2KClO₃ → 2KCl + 3O₂', answer:'Decomposition', hint:'One reactant breaks apart into multiple products.'},
+    {eq:'Fe + CuSO₄ → FeSO₄ + Cu', answer:'Single Replacement', hint:'Iron is more reactive than copper and displaces it.'},
+    {eq:'BaCl₂ + Na₂SO₄ → BaSO₄ + 2NaCl', answer:'Double Replacement', hint:'Barium and sodium swap their anions.'},
+    {eq:'C₃H₈ + 5O₂ → 3CO₂ + 4H₂O', answer:'Combustion', hint:'Propane burns in oxygen — classic combustion.'},
+];
+
+const TYPES = ['Synthesis','Decomposition','Single Replacement','Double Replacement','Combustion'];
+
+/* ── GAME STATE ── */
+let questions, qi, score;
+
+function shuffle(arr){
+    const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a;
+}
+
+function startGame(){
+    questions = shuffle(QUESTIONS);
+    qi = 0; score = 0;
+    document.getElementById('results').classList.remove('show');
+    document.getElementById('game-card').style.display='';
+    renderQ();
+}
+
+function renderQ(){
+    const q = questions[qi];
+    document.getElementById('qnum-label').textContent = `Question ${qi+1} of 10`;
+    document.getElementById('q-count').innerHTML = `${qi+1}<span style="font-size:1rem;color:var(--text-muted)">/10</span>`;
+    document.getElementById('score-val').textContent = score;
+    document.getElementById('prog-bar').style.width = `${(qi/10)*100}%`;
+    document.getElementById('eq-display').textContent = q.eq;
+
+    const fb = document.getElementById('feedback');
+    fb.className = 'feedback';
+    fb.textContent = '';
+
+    const btn = document.getElementById('btn-next');
+    btn.className = 'btn-next';
+
+    const wrap = document.getElementById('choices-wrap');
+    wrap.innerHTML='';
+
+    // build 4 choices (correct + 3 random wrong)
+    const wrong = shuffle(TYPES.filter(t=>t!==q.answer)).slice(0,3);
+    const opts = shuffle([q.answer,...wrong]);
+
+    opts.forEach(opt=>{
+        const b = document.createElement('button');
+        b.className='choice-btn';
+        b.textContent=opt;
+        b.onclick=()=>handleChoice(b, opt, q);
+        wrap.appendChild(b);
+    });
+}
+
+function handleChoice(btn, chosen, q){
+    const btns = document.querySelectorAll('.choice-btn');
+    btns.forEach(b=>b.disabled=true);
+
+    const fb = document.getElementById('feedback');
+    const correct = chosen === q.answer;
+
+    if(correct){
+        btn.classList.add('correct');
+        score++;
+        fb.className='feedback correct show';
+        fb.innerHTML=`<strong>Correct!</strong> ${q.hint}`;
+    } else {
+        btn.classList.add('wrong');
+        fb.className='feedback wrong show';
+        fb.innerHTML=`<strong>Not quite.</strong> This is a <strong>${q.answer}</strong> reaction. ${q.hint}`;
+        // highlight correct
+        btns.forEach(b=>{if(b.textContent===q.answer)b.classList.add('correct');});
+    }
+
+    const next = document.getElementById('btn-next');
+    next.className='btn-next show';
+    next.textContent = qi < 9 ? 'Next Question →' : 'See Results';
+}
+
+document.getElementById('btn-next').onclick = ()=>{
+    qi++;
+    if(qi >= 10){ showResults(); return; }
+    renderQ();
+};
+
+document.getElementById('btn-restart').onclick = startGame;
+
+function showResults(){
+    document.getElementById('game-card').style.display='none';
+    const res = document.getElementById('results');
+    res.classList.add('show');
+    document.getElementById('final-score').textContent = score;
+    const msgs = [
+        [0,3,'Keep reviewing the reaction types — you\'ll get there!'],
+        [4,6,'Good effort! A few more practice runs and you\'ll have them all.'],
+        [7,9,'Great work! You know your reaction types well.'],
+        [10,10,'Perfect score! You\'re a reaction classification master.'],
+    ];
+    const msg = msgs.find(([lo,hi])=>score>=lo&&score<=hi);
+    document.getElementById('results-msg').textContent = msg?msg[2]:'';
+    document.getElementById('prog-bar').style.width='100%';
+    document.getElementById('score-val').textContent=score;
+}
+
+startGame();
+</script>
+</body>
+</html>
