@@ -251,7 +251,12 @@ body{background:var(--bg);color:var(--text);font-family:var(--font-body);font-we
     box-shadow:0 0 28px var(--accent-glow);
     transition:opacity 0.2s,transform 0.2s,box-shadow 0.2s;
 }
-.btn-game:hover{opacity:0.88;transform:translateY(-2px);box-shadow:0 0 40px var(--accent-glow)}
+.btn-game:hover{opacity:0.88;transform:translateY(-2px);box-shadow:0 0 40px var(--accent-glow);animation:btn-pulse 1.2s ease-in-out infinite}
+
+@keyframes btn-pulse{
+    0%,100%{box-shadow:0 0 28px var(--accent-glow)}
+    50%{box-shadow:0 0 55px var(--accent-glow),0 0 80px var(--accent-glow)}
+}
 .btn-game svg{width:16px;height:16px;stroke:currentColor;fill:none;flex-shrink:0}
 
 /* ── FOOTER ── */
